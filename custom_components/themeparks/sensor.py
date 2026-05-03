@@ -31,16 +31,14 @@ async def async_setup_entry(
     """Set up the sensor platform."""
 
     my_api = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator = ThemeParksCoordinator(hass, my_api, config_entry.entry_id)
+    coordinator = ThemeParksCoordinator(hass, my_api, config_entry)
 
     await coordinator.async_config_entry_first_refresh()
 
     _LOGGER.info("Config entry first refresh completed, adding entities")
     entities = [AttractionSensor(coordinator, idx) for idx in coordinator.data.keys()]
 
-    _LOGGER.info(
-        "Entities to add (count: %s): %s", str(entities.__len__), str(entities)
-    )
+    _LOGGER.info("Entities to add (count: %s)", len(entities))
     async_add_entities(entities)
 
 
@@ -56,7 +54,7 @@ class AttractionSensor(SensorEntity, CoordinatorEntity):
         self._attr_device_class = SensorDeviceClass.DURATION
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_native_value = self.coordinator.data[self.idx][TIME]
-        self._attr_unique_id = f"{coordinator.entry_id}_{coordinator.data[idx][ID]}"
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{coordinator.data[idx][ID]}"
 
         _LOGGER.debug("Adding AttractionSensor called %s", self._attr_name)
 
@@ -76,16 +74,16 @@ class AttractionSensor(SensorEntity, CoordinatorEntity):
 class ThemeParksCoordinator(DataUpdateCoordinator):
     """Theme parks coordinator."""
 
-    def __init__(self, hass, api, entry_id):
+    def __init__(self, hass, api, config_entry):
         """Initialize theme parks coordinator."""
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name="Theme Park Wait Time Sensor",
             update_interval=timedelta(minutes=5),
         )
         self.api = api
-        self.entry_id = entry_id
 
     async def _async_update_data(self):
         """Fetch data from API endpoint."""
