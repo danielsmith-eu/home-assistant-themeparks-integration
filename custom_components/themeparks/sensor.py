@@ -50,6 +50,7 @@ class AttractionSensor(SensorEntity, CoordinatorEntity):
         """Pass coordinator to CoordinatorEntity."""
         super().__init__(coordinator)
         self.idx = idx
+        self._attr_has_entity_name = True
         self._attr_name = coordinator.data[idx][NAME]
         self._attr_native_unit_of_measurement = UnitOfTime.MINUTES
         self._attr_device_class = SensorDeviceClass.DURATION
