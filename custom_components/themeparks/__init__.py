@@ -94,7 +94,7 @@ class ThemeParkAPI:
 
             _LOGGER.debug("Parsed API item for: %s", item[NAME])
 
-            name = item[NAME] + " (" + self._parkname + ")"
+            name = item[NAME]
 
             queue = item.get(QUEUE)
             if not queue:
