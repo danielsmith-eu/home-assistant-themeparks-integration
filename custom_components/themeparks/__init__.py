@@ -8,6 +8,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import (
     DOMAIN,
@@ -95,15 +96,17 @@ class ThemeParkAPI:
 
             name = item[NAME] + " (" + self._parkname + ")"
 
-            if "queue" not in item:
+            queue = item.get(QUEUE)
+            if not queue:
                 _LOGGER.debug("No queue in item")
                 return (item[ID], {ID: item[ID], NAME: name, TIME: None})
 
-            if "STANDBY" not in item[QUEUE]:
+            standby = queue.get(STANDBY)
+            if not standby:
                 _LOGGER.debug("No STANDBY in item['queue']")
                 return (item[ID], {ID: item[ID], NAME: name, TIME: None})
 
-            wait_time = item[QUEUE][STANDBY].get(WAIT_TIME)
+            wait_time = standby.get(WAIT_TIME)
             _LOGGER.debug("Time found: %s", wait_time)
             return (
                 item[ID],
@@ -128,11 +131,20 @@ class ThemeParkAPI:
             follow_redirects=True,
         )
 
-        items_data = response.json()
-
-        def filter_item(item):
-            return (
-                item[ENTITY_TYPE] == TYPE_SHOW or item[ENTITY_TYPE] == TYPE_ATTRACTION
+        if response.status_code != 200:
+            raise UpdateFailed(
+                f"API returned status {response.status_code} for park '{self._parkslug}'"
             )
 
-        return filter(filter_item, items_data[LIVE_DATA])
+        items_data = response.json()
+
+        if LIVE_DATA not in items_data:
+            raise UpdateFailed(
+                f"Unexpected API response for park '{self._parkslug}': {items_data}"
+            )
+
+        def filter_item(item):
+            entity_type = item.get(ENTITY_TYPE)
+            return entity_type == TYPE_SHOW or entity_type == TYPE_ATTRACTION
+
+        return list(filter(filter_item, items_data[LIVE_DATA]))
