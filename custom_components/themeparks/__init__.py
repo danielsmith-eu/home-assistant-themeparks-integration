@@ -103,13 +103,14 @@ class ThemeParkAPI:
                 _LOGGER.debug("No STANDBY in item['queue']")
                 return (item[ID], {ID: item[ID], NAME: name, TIME: None})
 
-            _LOGGER.debug("Time found")
+            wait_time = item[QUEUE][STANDBY].get(WAIT_TIME)
+            _LOGGER.debug("Time found: %s", wait_time)
             return (
                 item[ID],
                 {
                     ID: item[ID],
                     NAME: name,
-                    TIME: item[QUEUE][STANDBY][WAIT_TIME],
+                    TIME: wait_time,
                 },
             )
 
