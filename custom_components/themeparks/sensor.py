@@ -19,6 +19,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN, NAME, TIME, ID
+from homeassistant.helpers.device_registry import DeviceInfo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +56,10 @@ class AttractionSensor(SensorEntity, CoordinatorEntity):
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_native_value = self.coordinator.data[self.idx][TIME]
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{coordinator.data[idx][ID]}"
+
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, coordinator.config_entry.entry_id)},
+        )
 
         _LOGGER.debug("Adding AttractionSensor called %s", self._attr_name)
 
